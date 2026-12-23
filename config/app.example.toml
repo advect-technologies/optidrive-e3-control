@@ -1,0 +1,15 @@
+[drive]
+mode = "simulation"
+address = 1
+poll_hz = 5.0
+
+[serial]
+port = "/dev/ttyUSB0" # e.g. COM3 on Windows
+baudrate = 115200
+timeout = 0.25
+parity = "N"
+stopbits = 1
+
+[web]
+host = "0.0.0.0"
+port = 8080
