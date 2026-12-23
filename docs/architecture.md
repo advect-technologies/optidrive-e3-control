@@ -28,6 +28,6 @@ Logging failures must not block control.
 
 ## Verification
 
-Use the in-process simulator for application tests. A future independent
+Use the in-process simulator for application tests. An independent
 MicroPython emulator on a first-generation Pico and Waveshare Pico-2CH-RS485
 will exercise framing, timing and link failures before physical drive tests.

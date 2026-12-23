@@ -16,7 +16,7 @@ uv run --no-sync ruff format --check .
 The command reads one simulated status snapshot and exits. To read hardware,
 copy the example, select mode "rtu" and match the serial settings and address.
 Review [commissioning considerations](docs/modbus-registers.md) first.
-The web controller, recorder, sequences and Pico emulator are future work.
+See the [Pico emulator and bench check](firmware/pico-emulator/README.md). The web controller, recorder and sequences are future work.
 See [architecture](docs/architecture.md).
 
 ## Independent library
