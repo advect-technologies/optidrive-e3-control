@@ -19,6 +19,7 @@ class _Request:
     action: str
     hz: float | None
     result: asyncio.Future
+    observed: Snapshot
 
     def fail(self, message):
         if not self.result.done():
@@ -52,7 +53,9 @@ class BlowerController:
     async def _submit(self, action, hz=None):
         if self.state.latest.stale:
             raise CommandError("Drive offline")
-        req = _Request(action, hz, asyncio.get_running_loop().create_future())
+        req = _Request(
+            action, hz, asyncio.get_running_loop().create_future(), self.state.latest
+        )
         if action == "stop":
             self._discard("Superseded by Stop")
             self._pending.appendleft(req)
@@ -103,6 +106,13 @@ class BlowerController:
 
     async def _execute(self, drive, req):
         snap = self.state.latest
+        if req.action != "stop" and (
+            snap.phase != req.observed.phase
+            or (
+                req.action == "start" and snap.requested_hz != req.observed.requested_hz
+            )
+        ):
+            raise CommandError("Drive state changed, review and resubmit")
         if req.action == "stop":
             await drive.stop()
             self.state.publish(replace(snap, phase=Phase.STOPPING))

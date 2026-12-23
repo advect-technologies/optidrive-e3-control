@@ -172,3 +172,51 @@ async def test_critical_failure_terminates_polling():
     assert isinstance(exc.value.exceptions[0], RuntimeError)
     assert c.state.latest.phase == Phase.CLOSED
     drive.read_status.assert_awaited_once()
+
+
+async def test_staging_cannot_become_live_write():
+    drive = SimulatedDrive()
+    drive.set_frequency = AsyncMock()
+    c = controller(drive)
+    async with c.running():
+        await wait(c, Phase.STOPPED)
+        await drive.start()
+        with pytest.raises(CommandError, match="state changed"):
+            await c.set_frequency(10)
+        drive.set_frequency.assert_not_called()
+
+
+async def test_start_bound_to_staged_value():
+    drive = SimulatedDrive()
+    c = controller(drive)
+    async with c.running():
+        await wait(c, Phase.STOPPED)
+        await c.set_frequency(20)
+        entered = asyncio.Event()
+        resume = asyncio.Event()
+        original = drive.read_status
+
+        async def delayed():
+            entered.set()
+            await resume.wait()
+            return await original()
+
+        drive.read_status = delayed
+        change = asyncio.create_task(c.set_frequency(25))
+        await asyncio.wait_for(entered.wait(), 1)
+        start = asyncio.create_task(c.start())
+        await asyncio.sleep(0)
+        resume.set()
+        await change
+        with pytest.raises(CommandError, match="state changed"):
+            await start
+        assert not (await original()).running
+
+
+async def test_watch(capsys):
+    from blower_control.__main__ import watch
+
+    with pytest.raises(TimeoutError):
+        async with asyncio.timeout(0.05):
+            await watch("config/app.example.toml")
+    assert "stopped" in capsys.readouterr().out

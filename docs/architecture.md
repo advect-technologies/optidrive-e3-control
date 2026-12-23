@@ -7,7 +7,7 @@ is started or reset on connection.
 
 ## Application plan
 
-A native asyncio TaskGroup will supervise one controller for one blower.
+A native asyncio TaskGroup supervises one controller for one blower.
 The controller serializes operator intents, prioritizes Stop, enforces site
 limits and publishes immutable snapshots with freshness and fault state.
 The driver lock only serializes wire transactions. A controller failure
