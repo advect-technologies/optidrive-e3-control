@@ -17,3 +17,5 @@ __all__ = [
     "OptidriveE3",
     "Status",
 ]
+
+from .simulator import SimulatedDrive as SimulatedDrive
