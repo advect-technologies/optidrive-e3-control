@@ -65,6 +65,9 @@ class ModbusBus:
         try:
             if not await self._client.connect():
                 raise CommunicationError("Could not connect")
+        except ModbusException as exc:
+            self._client.close()
+            raise CommunicationError("Could not connect") from exc
         except BaseException:
             self._client.close()
             raise
