@@ -27,10 +27,36 @@ class Web:
 
 
 @dataclass(frozen=True, slots=True)
+class Control:
+    min_hz: float = 0.1
+    max_hz: float | None = None
+    reconnect_s: float = 1.0
+    timeout_s: float = 2.0
+
+    def __post_init__(self):
+        for value in (self.min_hz, self.reconnect_s, self.timeout_s):
+            if (
+                type(value) not in (int, float)
+                or not math.isfinite(value)
+                or value <= 0
+            ):
+                raise ValueError("Expected positive finite control settings")
+        if self.max_hz is not None and (
+            type(self.max_hz) not in (int, float)
+            or not self.min_hz <= self.max_hz <= 3276.7
+            or round(self.max_hz, 1) != self.max_hz
+        ):
+            raise ValueError("Invalid max_hz")
+        if round(self.min_hz, 1) != self.min_hz or self.min_hz > 3276.7:
+            raise ValueError("Invalid min_hz")
+
+
+@dataclass(frozen=True, slots=True)
 class Config:
     drive: Drive
     serial: Serial | None
     web: Web
+    control: Control = Control()
 
 
 def _parse(model, data):
@@ -55,6 +81,10 @@ def load_config(path: str | Path) -> Config:
         data = tomllib.load(stream)
     drive = _parse(Drive, data.pop("drive", {}))
     web = _parse(Web, data.pop("web", {}))
+    try:
+        control = Control(**data.pop("control", {}))
+    except TypeError as exc:
+        raise ValueError(str(exc)) from exc
     serial = _parse(Serial, data.pop("serial")) if "serial" in data else None
     if data:
         raise ValueError(f"Unknown sections: {list(data)}")
@@ -70,4 +100,4 @@ def load_config(path: str | Path) -> Config:
         raise ValueError("Invalid serial settings")
     if not 1 <= web.port <= 65535:
         raise ValueError("Invalid web port")
-    return Config(drive, serial, web)
+    return Config(drive, serial, web, control)
