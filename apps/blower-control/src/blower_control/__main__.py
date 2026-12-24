@@ -1,4 +1,4 @@
-"""Read one status snapshot or watch the blower without issuing commands."""
+"""Read status, watch the drive or serve the blower dashboard."""
 
 import argparse
 import asyncio
@@ -31,14 +31,30 @@ async def snapshot(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("config")
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--serve", action="store_true", help="Serve the interactive dashboard"
+    )
+    mode.add_argument(
         "--watch",
         action="store_true",
         help="Poll continuously and reconnect after errors",
     )
     args = parser.parse_args()
     try:
-        if args.watch:
+        if args.serve:
+            from aiohttp import web
+
+            from .server import create_app
+
+            config = load_config(args.config)
+            web.run_app(
+                create_app(BlowerController(config)),
+                host=config.web.host,
+                port=config.web.port,
+                shutdown_timeout=3,
+            )
+        elif args.watch:
             asyncio.run(watch(args.config))
         else:
             print(asyncio.run(snapshot(args.config)))

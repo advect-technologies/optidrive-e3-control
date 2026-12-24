@@ -13,7 +13,7 @@ limits and publishes immutable snapshots with freshness and fault state.
 The driver lock only serializes wire transactions. A controller failure
 must cancel polling so traffic cannot mask failure from the drive watchdog.
 
-The aiohttp server will bind to 0.0.0.0 on the secured network. All browsers
+The aiohttp server defaults to 0.0.0.0 on the secured network. All browsers
 have equal authority. Same-origin JSON commands go through the controller.
 Vanilla JS clients receive current state over SSE with bounded queues.
 Closing a browser never changes operation. Stage frequency while stopped,

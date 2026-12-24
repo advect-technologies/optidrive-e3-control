@@ -66,6 +66,13 @@ async def test_shared_stream(client):
     assert (await client.get(base + "health")).status == 200
 
 
+@pytest.mark.parametrize("path", ["/", "/app.js", "/styles.css"])
+async def test_dashboard_assets(client, path):
+    response = await client.get(path)
+    assert response.status == 200
+    assert await response.read()
+
+
 async def test_validation(client):
     path = "/api/v1/control/frequency"
     assert (

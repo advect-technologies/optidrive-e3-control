@@ -16,7 +16,19 @@ uv run --no-sync ruff format --check .
 The command reads one simulated status snapshot and exits. To read hardware,
 copy the example, select mode "rtu" and match the serial settings and address.
 Review [commissioning considerations](docs/modbus-registers.md) first.
-See the [Pico emulator and bench check](firmware/pico-emulator/README.md). The web controller, recorder and sequences are future work.
+See the [Pico emulator and bench check](firmware/pico-emulator/README.md).
+
+## Web dashboard
+
+```sh
+uv run --no-sync python -m blower_control config/app.example.toml --serve
+```
+
+Open [localhost:8080](http://localhost:8080) or use the host's LAN address.
+The example starts in simulation. All reachable clients have equal control
+without authentication. Use only on the intended secured network.
+Apply a frequency before selecting Start. See the [dashboard guide](docs/dashboard.md).
+
 For continuous read-only polling with automatic reconnection, run
 `uv run --no-sync python -m blower_control config/app.example.toml --watch`.
 Use Ctrl+C to exit. See the [controller API](docs/controller.md) and

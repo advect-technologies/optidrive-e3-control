@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blower control · Advect</title><link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="data:,"><script defer src="/app.js"></script></head>
+<body>
+<header><div class="wrap top">
+<strong class="brand"><svg viewBox="0 0 44 32" aria-hidden="true"><path fill="currentColor" d="M0 30 16 2h9L9 30zm13 0L29 2l15 28H33l-5-10-5 10z"/></svg>ADVECT</strong>
+<h1>Blower control</h1><span id="mode" class="tag">Connecting</span>
+<div class="links"><span id="stream" class="dot">Server</span><span id="link" class="dot">Drive</span></div>
+</div></header>
+<main class="wrap">
+<div class="meta"><b>Optidrive E3</b><span>ODE-3-340140-3F42</span><span id="node"></span><span id="rate"></span></div>
+<div id="alarm" role="alert" hidden></div>
+<section class="metrics" aria-label="Current readings">
+<div><label><svg viewBox="0 0 24 24"><path d="M1 12Q6-6 12 12T23 12"/></svg>Output frequency</label><strong id="hz">—</strong> Hz</div>
+<div><label><svg viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-13h-7z"/></svg>Motor current</label><strong id="amps">—</strong> A</div>
+<div><label><svg viewBox="0 0 24 24"><path d="M4 19a10 10 0 1 1 16 0H4Zm8-5 5-6"/><circle cx="12" cy="14" r="1"/></svg>Motor torque</label><strong id="torque">—</strong> %</div>
+<div><label><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h5l3-5 4 10 3-5h5"/></svg>Drive status</label><strong id="phase">—</strong></div>
+</section>
+<div class="grid"><div class="left">
+<section><h2>Drive control</h2>
+<div class="controls">
+<div class="buttons"><button id="start" disabled>▶　Start</button><button id="stop" disabled>■　Stop</button><button id="reset" disabled>↻　Reset fault</button></div>
+<form><div><label for="input">Frequency setpoint</label><small id="range"></small></div>
+<div class="field"><input type="number" inputmode="decimal" id="input" required step="0.1" placeholder="0.0" disabled><span>Hz</span></div>
+<button id="apply" disabled>Apply</button></form>
+<div id="notice" role="status"></div></div></section>
+<section class="tele"><h2>Live telemetry <small id="fresh"></small></h2>
+<table><thead><tr><th>Parameter</th><th>Value</th><th>Unit</th><th>Age</th></tr></thead><tbody></tbody></table></section>
+</div>
+<section class="journal"><h2>Event log <small id="count"></small><button id="clear">Clear</button></h2>
+<div class="filters"><button data-kind="all" aria-pressed="true">All</button><button data-kind="commands">Commands</button><button data-kind="state">State</button><button data-kind="faults">Faults</button><button id="pause">Pause</button></div>
+<div class="scroll"><ol></ol><p id="empty">No events to show</p></div>
+<footer><span id="activity" class="dot">Live</span><span id="session"></span></footer>
+</section></div></main></body></html>
