@@ -25,9 +25,9 @@ browser stream separately. A lost connection cannot confirm a physical stop.
 | drive.poll_hz | 5 | Idle polling, with additional command readbacks |
 | web.update_hz | 5 | Per-browser snapshot rate, 0.2–30 Hz |
 | web.history | 500 | In-memory journal capacity, 1–10000 entries |
-| recording.sample_hz | 1 | Reserved for future daq-tools sampling |
+| recording.sample_hz | 1 | Local sampling when recording is enabled |
 
-Recording is not active. Web snapshots sample the latest controller state
+[Recording](recording.md) defaults to off. Web snapshots sample the latest controller state
 without initiating reads. Increasing web.update_hz beyond polling can repeat
 measurements. Discrete events are captured on publication and streamed
 independently. History is lost on server restart. Pausing freezes the local

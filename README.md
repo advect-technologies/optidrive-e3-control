@@ -34,6 +34,12 @@ For continuous read-only polling with automatic reconnection, run
 Use Ctrl+C to exit. See the [controller API](docs/controller.md) and
 [architecture](docs/architecture.md).
 
+## Optional telemetry recording
+
+See [recording with daq-tools](docs/recording.md) to enable local JSONL
+output or configure sinks. The default 1 Hz sample rate is independent
+of dashboard updates. Recording is disabled in the example.
+
 ## Independent library
 
 Install the packages/optidrive-e3 directory with uv add in another project.

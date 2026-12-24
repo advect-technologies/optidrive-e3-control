@@ -31,7 +31,7 @@ read or subscribe for updates. Each subscriber receives the current value
 and has one replaceable slot. Intermediate states can be skipped. Use
 measured_at (UTC) for sample age. The stale property identifies missing
 or disconnected data even when the last good status remains visible.
-A future recorder should sample independently and check freshness.
+The optional [recorder](recording.md) samples independently and checks freshness.
 
 ## Operator actions
 

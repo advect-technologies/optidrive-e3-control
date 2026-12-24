@@ -23,7 +23,7 @@ including a future TOML sequence. Stop cancels any sequence.
 On communication loss mark telemetry stale, reject commands, discard pending
 starts and abort sequences. Verify P-36 trip/coast and P-63 addressed traffic
 during commissioning. Observe state after recovery without replay or reset.
-An independent recorder will batch JSONL for daq-tools with separate TOML.
+An optional [recorder](recording.md) batches JSONL for daq-tools with separate TOML.
 Logging failures must not block control.
 
 ## Verification

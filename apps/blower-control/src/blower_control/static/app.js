@@ -50,6 +50,15 @@ function render() {
         status = snap?.status;
     lamp("stream", server, server ? "Server online" : "Server offline");
     lamp("link", !stale, stale ? "Drive offline" : "Drive online");
+    const rec = server ? snap.recording : null;
+    const indicator = $("recording");
+    const active = rec?.phase === "active" && !stale;
+    const warning = rec?.phase === "error" || rec?.dropped_events;
+    indicator.className = "dot" + (warning ? " bad" : active ? " ok" : "");
+    const state = rec?.phase === "active" && stale ? "waiting" : rec?.phase;
+    text(indicator, active ? "Recording " + rec.sample_hz + " Hz" : "Recorder " + (state ?? "unknown"));
+    indicator.title = rec ? "Last local batch: " + (rec.last_batch ? new Date(rec.last_batch).toLocaleString() : "none") +
+        " · Dropped events: " + rec.dropped_events + " · Remote delivery unverified" : "";
     document.body.classList.toggle("stale", stale);
     text($("phase"), phase);
     $("phase").dataset.state = phase;

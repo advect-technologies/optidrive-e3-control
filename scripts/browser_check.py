@@ -1,7 +1,11 @@
 """Optional smoke test using a local Edge installation and a simulated drive."""
 
 import asyncio
+import json
 import os
+from dataclasses import replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from aiohttp import web
 from blower_control.config import load_config
@@ -11,9 +15,21 @@ from optidrive_e3 import SimulatedDrive
 from playwright.async_api import async_playwright, expect
 
 
-async def main():
+async def main(directory):
     drive = SimulatedDrive()
-    controller = BlowerController(load_config("config/app.example.toml"), drive=drive)
+    config = load_config("config/app.example.toml")
+    controller = BlowerController(
+        replace(
+            config,
+            recording=replace(
+                config.recording,
+                enabled=True,
+                daq_config=str(directory / "daq.toml"),
+                batch_s=1,
+            ),
+        ),
+        drive=drive,
+    )
     runner = web.AppRunner(create_app(controller), shutdown_timeout=1)
     await runner.setup()
     await web.TCPSite(runner, "127.0.0.1", 0).start()
@@ -29,6 +45,7 @@ async def main():
                 page.on("pageerror", lambda err: errors.append(str(err)))
                 await page.goto("http://127.0.0.1:" + str(runner.addresses[0][1]))
                 await expect(page.locator("#phase")).to_have_text("stopped")
+                await expect(page.locator("#recording")).to_have_text("Recording 1 Hz")
                 assert await page.evaluate(
                     "document.documentElement.scrollWidth<=innerWidth"
                 )
@@ -76,4 +93,16 @@ async def main():
     assert not errors
 
 
-asyncio.run(main())
+with TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    template = Path("config/daq.example.toml").read_text()
+    (root / "daq.toml").write_text(template.replace("blower-data", root.as_posix()))
+    asyncio.run(main(root))
+    rows = [
+        json.loads(line)
+        for path in (root / "output").glob("*.jsonl")
+        for line in path.read_text().splitlines()
+    ]
+    assert rows and all(
+        set(r["fields"]) == {"frequency_hz", "current_a", "torque_pct"} for r in rows
+    )
