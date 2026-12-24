@@ -23,6 +23,7 @@ def snapshot(c):
         **asdict(state),
         "measured_at": state.measured_at.isoformat() if state.measured_at else None,
         "age": age,
+        "recording": c.recorder.health(),
         "stale": state.stale,
         "revision": f"{c.events.epoch}:{c.events.revision}",
     }
@@ -138,7 +139,10 @@ def create_app(c: BlowerController):
             )
         if name == "health":
             ok = not c.state.latest.stale
-            return web.json_response({"online": ok}, status=200 if ok else 503)
+            return web.json_response(
+                {"online": ok, "recording": c.recorder.health()},
+                status=200 if ok else 503,
+            )
         return web.json_response(snapshot(c))
 
     async def post(request):

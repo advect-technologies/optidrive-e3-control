@@ -8,6 +8,7 @@ from optidrive_e3 import DriveRejected, ModbusBus, OptidriveE3, SimulatedDrive
 
 from .config import Config
 from .events import Journal
+from .recorder import Recorder
 from .state import Phase, Snapshot, State
 
 
@@ -30,8 +31,9 @@ class _Request:
 class BlowerController:
     def __init__(self, config: Config, *, drive=None):
         self.config = config
-        self.events = Journal(config.web.history)
-        self.state = State(self.events.observe)
+        self.state = State(lambda old, new: self.events.observe(old, new))
+        self.recorder = Recorder(config, self.state)
+        self.events = Journal(config.web.history, self.recorder.event)
         self._drive = drive
         if drive is None and config.drive.mode == "simulation":
             self._drive = SimulatedDrive()
@@ -201,7 +203,7 @@ class BlowerController:
 
     @asynccontextmanager
     async def running(self):
-        async with asyncio.TaskGroup() as group:
+        async with self.recorder.running(), asyncio.TaskGroup() as group:
             worker = group.create_task(self.run(), name="blower-controller")
             try:
                 yield self

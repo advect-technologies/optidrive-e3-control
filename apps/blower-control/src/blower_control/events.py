@@ -5,7 +5,8 @@ from uuid import uuid4
 
 
 class Journal:
-    def __init__(self, capacity):
+    def __init__(self, capacity, on_event=None):
+        self._on_event = on_event
         self.entries = deque(maxlen=capacity)
         self.epoch = uuid4().hex
         self.sequence = 0
@@ -24,6 +25,8 @@ class Journal:
                 "source": source,
             }
         )
+        if self._on_event:
+            self._on_event(self.entries[-1])
         self.changed.set()
         self.changed = asyncio.Event()
 
