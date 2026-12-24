@@ -24,5 +24,15 @@ update_hz = 5.0
 history = 500
 
 [recording]
-# Reserved for the future daq-tools recorder, independent of web.update_hz
+enabled = false
+daq_config = "daq.example.toml"
 sample_hz = 1.0
+batch_s = 5.0
+# id = "blower-01"  # defaults to hostname
+# serial = "..."    # supply the VFD nameplate serial before recording RTU
+prefix = "optidrive_e3"
+status = false
+events = false
+
+[recording.tags]
+# environment = "bench"

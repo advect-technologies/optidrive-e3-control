@@ -2,7 +2,7 @@
 name = "blower-control"
 version = "0.1.0"
 requires-python = ">=3.13"
-dependencies = ["optidrive-e3", "aiohttp>=3.12,<4"]
+dependencies = ["optidrive-e3", "aiohttp>=3.12,<4", "daq-tools>=0.3.1"]
 
 [build-system]
 requires = ["hatchling"]
@@ -10,3 +10,4 @@ build-backend = "hatchling.build"
 
 [tool.uv.sources]
 optidrive-e3 = { workspace = true }
+daq-tools = { git = "https://github.com/advect-technologies/daq-tools.git" }

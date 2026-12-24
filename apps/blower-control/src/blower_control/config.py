@@ -1,7 +1,8 @@
 import math
 import tomllib
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
+from socket import gethostname
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,6 +32,15 @@ class Web:
 @dataclass(frozen=True, slots=True)
 class Recording:
     sample_hz: float = 1.0
+    enabled: bool = False
+    batch_s: float = 5.0
+    id: str = field(default_factory=gethostname)
+    serial: str | None = None
+    prefix: str = "optidrive_e3"
+    status: bool = False
+    events: bool = False
+    tags: dict = field(default_factory=dict)
+    daq_config: str = "daq.toml"
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,13 +84,17 @@ def _parse(model, data):
         obj = model(**data)
     except TypeError as exc:
         raise ValueError(str(exc)) from exc
-    for field in fields(obj):
-        value = getattr(obj, field.name)
-        valid = type(value) is field.type
-        if field.type is float:
+    for item in fields(obj):
+        value = getattr(obj, item.name)
+        if item.type == (str | None) and value is None:
+            continue
+        valid = type(value) is item.type
+        if item.type == (str | None):
+            valid = type(value) is str
+        if item.type is float:
             valid = type(value) in (float, int) and math.isfinite(value) and value > 0
         if not valid or (isinstance(value, str) and not value.strip()):
-            raise ValueError(f"Invalid {model.__name__}.{field.name}")
+            raise ValueError(f"Invalid {model.__name__}.{item.name}")
     return obj
 
 
@@ -89,7 +103,21 @@ def load_config(path: str | Path) -> Config:
         data = tomllib.load(stream)
     drive = _parse(Drive, data.pop("drive", {}))
     web = _parse(Web, data.pop("web", {}))
-    recording = _parse(Recording, data.pop("recording", {}))
+    raw_recording = data.pop("recording", {})
+    recording = _parse(Recording, raw_recording)
+    if recording.enabled and drive.mode == "rtu" and not recording.serial:
+        raise ValueError("Set recording.serial to the VFD nameplate serial number")
+    if {"id", "serial"} & recording.tags.keys() or any(
+        not key.strip() or not isinstance(value, str) or not value.strip()
+        for key, value in recording.tags.items()
+    ):
+        raise ValueError("Use nonempty string tags. id and serial are reserved.")
+    if recording.sample_hz > 100 or recording.batch_s > 3600:
+        raise ValueError("Recording supports up to 100 Hz and 3600 second batches")
+
+    recording = replace(
+        recording, daq_config=str(Path(path).resolve().parent / recording.daq_config)
+    )
     if not 0.2 <= web.update_hz <= 30 or not 1 <= web.history <= 10000:
         raise ValueError("Invalid web update rate or history size")
     try:

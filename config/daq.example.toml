@@ -1,0 +1,15 @@
+# Paths here are relative to the working directory.
+[inbound]
+watch_dir = "blower-data/incoming"
+transient_dir = "blower-data/transient"
+long_term_dir = "blower-data/storage"
+stale_scan_interval = 30
+
+[[sinks]]
+name = "local"
+type = "file"
+
+[sinks.config]
+output_path = "blower-data/output"
+format = "jsonl"
+rotation = "daily"
