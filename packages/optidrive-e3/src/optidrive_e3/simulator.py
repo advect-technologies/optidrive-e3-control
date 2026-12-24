@@ -6,7 +6,16 @@ from .drive import CommunicationError, DriveRejected, Status, frequency_word
 class SimulatedDrive:
     """Lazy, monotonic-time blower model. No background tasks or hardware."""
 
-    def __init__(self, *, clock=time.monotonic):
+    def __init__(self, *, clock=time.monotonic, serial_number="57874501001"):
+        if (
+            not isinstance(serial_number, str)
+            or len(serial_number) != 11
+            or not serial_number.isascii()
+            or not serial_number.isdigit()
+            or not int(serial_number)
+        ):
+            raise ValueError("Expected an 11-digit nonzero serial number")
+        self.serial_number = serial_number
         self._clock = clock
         self._last = clock()
         self._target = 0.0
@@ -47,6 +56,10 @@ class SimulatedDrive:
         self._advance()
         self._fault = code
         self._run = False
+
+    async def read_serial_number(self) -> str:
+        self._check()
+        return self.serial_number
 
     async def read_status(self) -> Status:
         self._check()

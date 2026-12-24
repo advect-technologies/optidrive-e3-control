@@ -27,6 +27,7 @@ class Status:
 
 
 class Drive(Protocol):
+    async def read_serial_number(self) -> str: ...
     async def read_status(self) -> Status: ...
     async def start(self) -> None: ...
     async def stop(self) -> None: ...
@@ -98,6 +99,21 @@ class OptidriveE3:
             raise ValueError("Expected unicast address 1..247")
         self.bus = bus
         self.address = address
+
+    async def read_serial_number(self) -> str:
+        """Read P0-30 in one FC03 transaction (Fieldbus Guide §11.4.3)."""
+        async with self.bus.lock:
+            words = await self.bus._request(
+                "read_holding_registers", self.address, 25, count=4
+            )
+        parts = []
+        for value, width in zip(reversed(words), (2, 4, 2, 3), strict=True):
+            if not 0 <= value < 10**width:
+                raise CommunicationError("Invalid serial register value")
+            parts.append(f"{value:0{width}d}")
+        if not any(words):
+            raise CommunicationError("Unprogrammed drive serial number")
+        return "".join(parts)
 
     async def read_status(self) -> Status:
         async with self.bus.lock:

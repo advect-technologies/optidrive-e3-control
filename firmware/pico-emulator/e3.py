@@ -15,7 +15,19 @@ def word(data, i):
 
 
 class Emulator:
-    def __init__(self, address=1, watchdog_ms=3000):
+    def __init__(self, address=1, watchdog_ms=3000, serial_number="57874501001"):
+        if (
+            len(serial_number) != 11
+            or not serial_number.isdigit()
+            or serial_number == "00000000000"
+        ):
+            raise ValueError("Invalid serial number")
+        self.serial_words = [
+            int(serial_number[8:]),
+            int(serial_number[6:8]),
+            int(serial_number[2:6]),
+            int(serial_number[:2]),
+        ]
         if not 1 <= address <= 247 or watchdog_ms <= 0:
             raise ValueError("Invalid configuration")
         self.address = address
@@ -60,6 +72,7 @@ class Emulator:
         }
         for i in range(4):
             result[i] = self.control[i]
+            result[24 + i] = self.serial_words[i]
         return result
 
     def respond(self, data):

@@ -44,6 +44,7 @@ async def test_driver_over_rtu():
         patch.object(bus._client, "execute", new=exchange),
     ):
         assert (await drive.read_status()).ready
+        assert await drive.read_serial_number() == "57874501001"
         await drive.write_parameter(1, 400)
         assert await drive.read_parameter(1) == 400
         with pytest.raises(DriveRejected):

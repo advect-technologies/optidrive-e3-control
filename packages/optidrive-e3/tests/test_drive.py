@@ -107,3 +107,22 @@ async def test_pymodbus_requests():
         (6, 44, 3),
     ]
     assert requests[0].registers == [245]
+
+
+async def test_serial(rig):
+    drive, client, reply = rig
+    reply.registers = [1, 1, 8745, 57]
+    assert await drive.read_serial_number() == "57874501001"
+    client.read_holding_registers.assert_awaited_once_with(24, count=4, device_id=7)
+    reply.registers = [7, 2, 34, 1]
+    assert await drive.read_serial_number() == "01003402007"
+    for invalid in (
+        [0] * 4,
+        [1000, 0, 1, 2],
+        [1, 100, 3, 4],
+        [1, 2, 10000, 4],
+        [1, 2, 3, 100],
+    ):
+        reply.registers = invalid
+        with pytest.raises(CommunicationError):
+            await drive.read_serial_number()

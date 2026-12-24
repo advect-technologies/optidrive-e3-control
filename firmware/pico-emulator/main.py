@@ -7,7 +7,7 @@ import time
 from e3 import Emulator
 from machine import UART, Pin
 
-from config import ADDRESS, BAUD, CHANNEL, WATCHDOG_MS
+from config import ADDRESS, BAUD, CHANNEL, SERIAL_NUMBER, WATCHDOG_MS
 
 
 def run():
@@ -24,7 +24,7 @@ def run():
         timeout_char=0,
         rxbuf=512,
     )
-    drive = Emulator(ADDRESS, WATCHDOG_MS)
+    drive = Emulator(ADDRESS, WATCHDOG_MS, SERIAL_NUMBER)
     console = select.poll()
     console.register(sys.stdin, select.POLLIN)
     gap = max(1750, (38500000 + BAUD - 1) // BAUD)
