@@ -2,7 +2,7 @@
 name = "blower-control"
 version = "0.1.0"
 requires-python = ">=3.13"
-dependencies = ["optidrive-e3"]
+dependencies = ["optidrive-e3", "aiohttp>=3.12,<4"]
 
 [build-system]
 requires = ["hatchling"]

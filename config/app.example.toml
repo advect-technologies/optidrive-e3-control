@@ -20,3 +20,9 @@ stopbits = 1
 [web]
 host = "0.0.0.0"
 port = 8080
+update_hz = 5.0
+history = 500
+
+[recording]
+# Reserved for the future daq-tools recorder, independent of web.update_hz
+sample_hz = 1.0

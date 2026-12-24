@@ -34,7 +34,8 @@ class Snapshot:
 class State:
     """Each subscriber holds only the latest immutable snapshot."""
 
-    def __init__(self):
+    def __init__(self, on_change=None):
+        self._on_change = on_change
         self.latest = Snapshot()
         self._listeners = set()
 
@@ -49,6 +50,8 @@ class State:
             self._listeners.remove(queue)
 
     def publish(self, snapshot: Snapshot):
+        if self._on_change:
+            self._on_change(self.latest, snapshot)
         self.latest = snapshot
         for queue in self._listeners:
             if queue.full():

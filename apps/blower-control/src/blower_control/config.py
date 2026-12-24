@@ -24,6 +24,13 @@ class Drive:
 class Web:
     host: str = "0.0.0.0"
     port: int = 8080
+    update_hz: float = 5.0
+    history: int = 500
+
+
+@dataclass(frozen=True, slots=True)
+class Recording:
+    sample_hz: float = 1.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,6 +64,7 @@ class Config:
     serial: Serial | None
     web: Web
     control: Control = Control()
+    recording: Recording = Recording()
 
 
 def _parse(model, data):
@@ -81,6 +89,9 @@ def load_config(path: str | Path) -> Config:
         data = tomllib.load(stream)
     drive = _parse(Drive, data.pop("drive", {}))
     web = _parse(Web, data.pop("web", {}))
+    recording = _parse(Recording, data.pop("recording", {}))
+    if not 0.2 <= web.update_hz <= 30 or not 1 <= web.history <= 10000:
+        raise ValueError("Invalid web update rate or history size")
     try:
         control = Control(**data.pop("control", {}))
     except TypeError as exc:
@@ -100,4 +111,4 @@ def load_config(path: str | Path) -> Config:
         raise ValueError("Invalid serial settings")
     if not 1 <= web.port <= 65535:
         raise ValueError("Invalid web port")
-    return Config(drive, serial, web, control)
+    return Config(drive, serial, web, control, recording)

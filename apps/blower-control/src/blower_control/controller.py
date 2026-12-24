@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from optidrive_e3 import DriveRejected, ModbusBus, OptidriveE3, SimulatedDrive
 
 from .config import Config
+from .events import Journal
 from .state import Phase, Snapshot, State
 
 
@@ -29,7 +30,8 @@ class _Request:
 class BlowerController:
     def __init__(self, config: Config, *, drive=None):
         self.config = config
-        self.state = State()
+        self.events = Journal(config.web.history)
+        self.state = State(self.events.observe)
         self._drive = drive
         if drive is None and config.drive.mode == "simulation":
             self._drive = SimulatedDrive()
