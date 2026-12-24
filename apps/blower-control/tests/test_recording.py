@@ -7,6 +7,50 @@ from blower_control.config import load_config
 from blower_control.controller import BlowerController
 from blower_control.recorder import publish
 from blower_control.server import snapshot
+from optidrive_e3 import SimulatedDrive
+
+
+async def test_swap_within_one_batch(tmp_path):
+    config = setup_config(tmp_path)
+    config = replace(
+        config,
+        drive=replace(config.drive, poll_hz=40),
+        control=replace(config.control, reconnect_s=0.05),
+        recording=replace(
+            config.recording, events=True, status=True, sample_hz=20, batch_s=60
+        ),
+    )
+    first, second = "01003402007", "57874501001"
+    drive = SimulatedDrive(serial_number=first)
+    c = BlowerController(config, drive=drive)
+    async with asyncio.timeout(5), c.running():
+        with c.state.subscribe() as updates:
+            while c.recorder.phase != "active":
+                await updates.get()
+            c.events.add("command", "before")
+            drive.set_connected(False)
+            while not (await updates.get()).stale:
+                pass
+            c.events.add("command", "unknown")
+            drive.serial_number = second
+            drive.set_connected(True)
+            while (await updates.get()).serial_number != second:
+                pass
+            c.events.add("command", "after")
+            await asyncio.sleep(0.2)
+    (batch,) = (tmp_path / "in").glob("*.jsonl")
+    rows = [json.loads(line) for line in batch.read_text().splitlines()]
+    for suffix in ("metrics", "status"):
+        assert {
+            r["tags"]["serial"]
+            for r in rows
+            if r["measurement"] == "optidrive_e3_" + suffix
+        } == {first, second}
+    assert {
+        r["fields"]["message"]: r["tags"]["serial"]
+        for r in rows
+        if r["fields"].get("kind") == "command"
+    } == {"before": first, "after": second}
 
 
 def setup_config(tmp_path):
@@ -52,6 +96,7 @@ async def test_local_sink(tmp_path):
                 if len(rows) >= 2:
                     break
         assert all(r["measurement"] == "optidrive_e3_metrics" for r in rows)
+        assert all(r["tags"]["serial"] == "57874501001" for r in rows)
         assert len({r["time"] for r in rows}) == len(rows)
         assert snapshot(c)["recording"]["last_batch"]
 

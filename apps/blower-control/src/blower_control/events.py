@@ -41,6 +41,8 @@ class Journal:
         return True, list(self.entries)
 
     def observe(self, old, new):
+        if new.serial_number and new.serial_number != old.serial_number:
+            self.add("system", f"Drive serial · {new.serial_number}")
         if old.phase != new.phase or old.requested_hz != new.requested_hz:
             self.revision += 1
         if old.phase != new.phase:

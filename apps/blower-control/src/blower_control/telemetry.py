@@ -14,23 +14,24 @@ class Samples:
         self.tags = {
             **config.tags,
             "id": config.id,
-            "serial": config.serial or "simulation",
         }
         self.last = None
 
-    def point(self, suffix, at, **fields):
+    def point(self, suffix, at, serial, **fields):
         return DataPoint(
             time=at.timestamp(),
             measurement=f"{self.config.prefix}_{suffix}",
-            tags=self.tags.copy(),
+            tags={**self.tags, "serial": serial},
             fields=fields,
         )
 
     def read(self, state: Snapshot, now: datetime, max_age: float):
         at = state.measured_at
         status = state.status
+        serial = self.config.serial_override or state.serial_number
         if (
             state.stale
+            or not serial
             or not at
             or not status
             or at == self.last
@@ -40,6 +41,7 @@ class Samples:
         metrics = self.point(
             "metrics",
             at,
+            serial,
             frequency_hz=float(status.frequency_hz),
             current_a=float(status.current_a),
             torque_pct=float(status.torque_percent),
@@ -48,16 +50,21 @@ class Samples:
         if self.config.status:
             points.append(
                 self.point(
-                    "status", at, running=status.running, fault_code=status.fault_code
+                    "status",
+                    at,
+                    serial,
+                    running=status.running,
+                    fault_code=status.fault_code,
                 )
             )
         self.last = at
         return points
 
-    def event(self, entry):
+    def event(self, entry, serial):
         return self.point(
             "events",
             datetime.fromisoformat(entry["time"]),
+            serial,
             kind=entry["kind"],
             message=entry["message"],
         )

@@ -1,5 +1,6 @@
 import math
 import tomllib
+import warnings
 from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 from socket import gethostname
@@ -19,6 +20,7 @@ class Drive:
     mode: str
     address: int = 1
     poll_hz: float = 5.0
+    simulated_serial: str = "57874501001"
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,7 +37,7 @@ class Recording:
     enabled: bool = False
     batch_s: float = 5.0
     id: str = field(default_factory=gethostname)
-    serial: str | None = None
+    serial_override: str | None = None
     prefix: str = "optidrive_e3"
     status: bool = False
     events: bool = False
@@ -104,9 +106,16 @@ def load_config(path: str | Path) -> Config:
     drive = _parse(Drive, data.pop("drive", {}))
     web = _parse(Web, data.pop("web", {}))
     raw_recording = data.pop("recording", {})
+    if isinstance(raw_recording, dict) and "serial" in raw_recording:
+        if "serial_override" in raw_recording:
+            raise ValueError("Use only recording.serial_override")
+        warnings.warn(
+            "Legacy recording.serial overrides discovery. Remove it for automatic serial tags.",
+            UserWarning,
+            stacklevel=2,
+        )
+        raw_recording["serial_override"] = raw_recording.pop("serial")
     recording = _parse(Recording, raw_recording)
-    if recording.enabled and drive.mode == "rtu" and not recording.serial:
-        raise ValueError("Set recording.serial to the VFD nameplate serial number")
     if {"id", "serial"} & recording.tags.keys() or any(
         not key.strip() or not isinstance(value, str) or not value.strip()
         for key, value in recording.tags.items()

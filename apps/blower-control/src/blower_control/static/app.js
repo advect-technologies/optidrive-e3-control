@@ -51,6 +51,8 @@ function render() {
     lamp("stream", server, server ? "Server online" : "Server offline");
     lamp("link", !stale, stale ? "Drive offline" : "Drive online");
     const rec = server ? snap.recording : null;
+    text($("serial"), "S/N " + (server && snap.serial_number || "—") +
+        (rec?.serial_override ? " · Tag override " + rec.serial_override : ""));
     const indicator = $("recording");
     const active = rec?.phase === "active" && !stale;
     const warning = rec?.phase === "error" || rec?.dropped_events;

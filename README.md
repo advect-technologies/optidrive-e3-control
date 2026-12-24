@@ -64,7 +64,8 @@ asyncio.run(demo())
 
 For multiple physical nodes create one ModbusBus async context inside
 the event loop and pass that bus to each OptidriveE3(bus, address).
-Use read_status() for a single coherent register block. A successful write
+Use read_serial_number() for the 11-digit serial and read_status() for
+a single coherent status register block. A successful write
 acknowledges the command only. Confirm motion through subsequent reads.
 
 The simulator uses illustrative ramps and synthetic load, with a three-second

@@ -40,8 +40,12 @@ class Recorder:
         self.phase = "starting" if self.config.enabled else "off"
 
     def health(self):
+        serial = self.config.serial_override or self.state.latest.serial_number
         return {
-            "phase": self.phase,
+            "phase": "waiting for serial"
+            if not serial and self.phase in ("active", "waiting")
+            else self.phase,
+            "serial_override": self.config.serial_override,
             "sample_hz": self.config.sample_hz,
             "last_batch": self.last_batch,
             "dropped_events": self.dropped,
@@ -49,8 +53,11 @@ class Recorder:
 
     def event(self, entry):
         if self.config.enabled and self.config.events:
+            serial = self.config.serial_override or self.state.latest.serial_number
+            if not serial:
+                return
             try:
-                self._events.put_nowait(entry)
+                self._events.put_nowait((entry, serial))
             except Full:
                 self.dropped += 1
 
@@ -139,10 +146,10 @@ class Recorder:
                     due = now + 1 / self.config.sample_hz
             for _ in range(1000):
                 try:
-                    entry = self._events.get_nowait()
+                    entry, serial = self._events.get_nowait()
                 except Empty:
                     break
-                lines.append(samples.event(entry).to_json())
+                lines.append(samples.event(entry, serial).to_json())
             if self._stop.is_set():
                 return
             if now >= flush or len(lines) >= 1000:

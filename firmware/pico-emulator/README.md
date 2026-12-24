@@ -24,6 +24,10 @@ terminals according to the two boards' labels and documentation. Defaults
 are node 1, 115200 baud, 8N1. Change config.py and reboot to override.
 Only one channel runs at a time.
 
+Set SERIAL_NUMBER in config.py to an 11-digit string for registers 25–28.
+The default is "57874501001". For an existing Pico installation, update
+all three files together and reboot. Older firmware lacks the serial block.
+
 ## Read-only bench check
 
 From the repository root after uv sync --all-packages, use the **adapter**

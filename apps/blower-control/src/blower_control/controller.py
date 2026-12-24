@@ -36,7 +36,7 @@ class BlowerController:
         self.events = Journal(config.web.history, self.recorder.event)
         self._drive = drive
         if drive is None and config.drive.mode == "simulation":
-            self._drive = SimulatedDrive()
+            self._drive = SimulatedDrive(serial_number=config.drive.simulated_serial)
         self._pending = deque()
         self._wake = asyncio.Event()
         self._active = None
@@ -95,6 +95,20 @@ class BlowerController:
         return await self._submit("frequency", hz)
 
     async def _observe(self, drive):
+        serial = self.state.latest.serial_number
+        loop = asyncio.get_running_loop()
+        if not serial and not self._pending and loop.time() >= self._identity_retry:
+            try:
+                async with asyncio.timeout(self.config.control.timeout_s):
+                    serial = await drive.read_serial_number()
+            except (OSError, DriveRejected):
+                if not self._identity_retry:
+                    self.events.add(
+                        "warning", "Drive serial unavailable · retrying", "Controller"
+                    )
+                self._identity_retry = loop.time() + 30
+            if self._pending and self._pending[0].action == "stop":
+                return
         async with asyncio.timeout(self.config.control.timeout_s):
             status = await drive.read_status()
         old = self.state.latest
@@ -106,7 +120,9 @@ class BlowerController:
             phase = Phase.STOPPING if old.phase == Phase.STOPPING else Phase.RUNNING
         else:
             phase = Phase.STARTING if old.phase == Phase.STARTING else Phase.STOPPED
-        self.state.publish(Snapshot(phase, status, datetime.now(UTC), target))
+        self.state.publish(
+            Snapshot(phase, status, datetime.now(UTC), target, serial_number=serial)
+        )
 
     async def _execute(self, drive, req):
         snap = self.state.latest
@@ -146,6 +162,7 @@ class BlowerController:
             self.state.publish(replace(snap, phase=Phase.STARTING))
 
     async def _session(self, drive):
+        self._identity_retry = 0
         await self._observe(drive)
         while True:
             if not self._pending:
@@ -183,7 +200,13 @@ class BlowerController:
     def _offline(self, phase, error):
         self._discard("Connection closed")
         self.state.publish(
-            replace(self.state.latest, phase=phase, error=error, requested_hz=None)
+            replace(
+                self.state.latest,
+                phase=phase,
+                error=error,
+                requested_hz=None,
+                serial_number=None,
+            )
         )
 
     async def run(self):

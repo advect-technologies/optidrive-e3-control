@@ -45,6 +45,7 @@ async def main(directory):
                 page.on("pageerror", lambda err: errors.append(str(err)))
                 await page.goto("http://127.0.0.1:" + str(runner.addresses[0][1]))
                 await expect(page.locator("#phase")).to_have_text("stopped")
+                await expect(page.locator("#serial")).to_have_text("S/N 57874501001")
                 await expect(page.locator("#recording")).to_have_text("Recording 1 Hz")
                 assert await page.evaluate(
                     "document.documentElement.scrollWidth<=innerWidth"

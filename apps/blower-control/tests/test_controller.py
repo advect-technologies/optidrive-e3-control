@@ -220,3 +220,36 @@ async def test_watch(capsys):
         async with asyncio.timeout(0.05):
             await watch("config/app.example.toml")
     assert "stopped" in capsys.readouterr().out
+
+
+async def test_serial_per_connection():
+    drive = SimulatedDrive()
+    drive.read_serial_number = AsyncMock(wraps=drive.read_serial_number)
+    c = controller(drive)
+    async with c.running():
+        first = await wait(c, Phase.STOPPED)
+        assert first.serial_number == "57874501001"
+        await c.set_frequency(20)
+        drive.read_serial_number.assert_awaited_once()
+        drive.set_connected(False)
+        assert (await wait(c, Phase.ERROR)).serial_number is None
+        drive.serial_number = "01003402007"
+        drive.set_connected(True)
+        second = await wait(c, Phase.STOPPED)
+        assert second.serial_number == "01003402007"
+        assert second.requested_hz is None
+
+
+async def test_unavailable_serial_retries_without_blocking_control():
+    drive = SimulatedDrive()
+    drive.read_serial_number = AsyncMock(
+        side_effect=[DriveRejected("unsupported"), "01003402007"]
+    )
+    c = controller(drive)
+    async with c.running():
+        assert (await wait(c, Phase.STOPPED)).serial_number is None
+        await c.set_frequency(20)
+        assert (await c.start()).status.running
+        drive.read_serial_number.assert_awaited_once()
+        c._identity_retry = 0
+        assert (await c.stop()).serial_number == "01003402007"

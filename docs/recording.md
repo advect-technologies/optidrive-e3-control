@@ -18,17 +18,28 @@ Open the dashboard. After a few seconds look for JSONL in blower-data/output.
 A new sample uses the drive read timestamp in Unix seconds. Multiple tabs
 do not increase the number of samples or serial reads.
 
-For a physical drive, set the real serial number from its label as a quoted
-string. The serial tag is distinct from the model, node address and serial
-port. The controller does not read it from the drive. For an RTU emulator,
-choose a unique bench identity such as pico-01. Python simulation defaults
-to serial = "simulation". A production example follows.
+The controller reads the 11-digit serial from registers 25–28 on connection
+and after reconnecting. The dashboard and state API show the detected
+serial_number. Compare it with the nameplate during commissioning. A swap
+without a detected disconnect requires restarting the controller.
+
+Remove any old recording.serial setting to enable automatic tagging. The
+legacy key still acts as an override with a startup warning. Use
+recording.serial_override only when a fixed tag is intentional. It takes
+precedence across reconnects and does not change the detected serial.
+When discovery fails, monitoring and control continue. Without an override,
+the recorder skips samples and events until identification succeeds. The
+controller retries on an idle poll after 30 seconds. Buffered points keep
+their original serial.
+
+Both simulators default to the guide's example serial 57874501001.
+Set drive.simulated_serial for Python or SERIAL_NUMBER in Pico config.py
+to distinguish test devices. A production example follows.
 
 ```toml
 [recording]
 enabled = true
 id = "blower-01"
-serial = "REPLACE-WITH-NAMEPLATE-SERIAL"
 sample_hz = 1.0
 batch_s = 5.0
 prefix = "optidrive_e3"

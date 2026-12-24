@@ -25,6 +25,7 @@ class Snapshot:
     measured_at: datetime | None = None
     requested_hz: float | None = None
     error: str | None = None
+    serial_number: str | None = None
 
     @property
     def stale(self):
@@ -50,9 +51,10 @@ class State:
             self._listeners.remove(queue)
 
     def publish(self, snapshot: Snapshot):
-        if self._on_change:
-            self._on_change(self.latest, snapshot)
+        previous = self.latest
         self.latest = snapshot
+        if self._on_change:
+            self._on_change(previous, snapshot)
         for queue in self._listeners:
             if queue.full():
                 queue.get_nowait()

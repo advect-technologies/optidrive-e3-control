@@ -7,6 +7,7 @@ timeout_s = 2.0
 
 [drive]
 mode = "simulation"
+simulated_serial = "57874501001"
 address = 1
 poll_hz = 5.0
 
@@ -29,7 +30,7 @@ daq_config = "daq.example.toml"
 sample_hz = 1.0
 batch_s = 5.0
 # id = "blower-01"  # defaults to hostname
-# serial = "..."    # supply the VFD nameplate serial before recording RTU
+# serial_override = "bench-01"  # omit to discover from registers 25–28
 prefix = "optidrive_e3"
 status = false
 events = false
