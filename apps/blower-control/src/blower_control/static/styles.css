@@ -33,7 +33,6 @@ header {
 
 .top,
 .links,
-.brand,
 .meta,
 .dot,
 h2,
@@ -51,22 +50,20 @@ footer,
     gap: 18px
 }
 
-.brand {
-    letter-spacing: 2px;
-    font-size: 17px;
-    gap: 9px
+.identity {
+    min-width: 0;
+    overflow-wrap: anywhere
 }
 
-.brand svg {
-    width: 32px;
-    color: var(--amber)
+#hostname {
+    color: var(--sub);
+    font: 13px var(--mono)
 }
 
 h1 {
     font-size: 18px;
-    font-weight: 550;
-    border-left: 1px solid #49483f;
-    padding-left: 18px
+    font-weight: 600;
+    margin: 0 0 3px
 }
 
 .tag,
@@ -574,13 +571,8 @@ footer {
         flex: 1
     }
 
-    h1 {
-        font-size: 15px;
-        padding-left: 10px
-    }
-
-    .brand {
-        font-size: 14px
+    .identity {
+        flex: 1
     }
 
     .tag {

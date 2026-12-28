@@ -1,6 +1,7 @@
 import asyncio
 import json
 import re
+import socket
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -130,6 +131,7 @@ def create_app(c: BlowerController):
             return web.json_response(
                 dict(
                     mode=c.config.drive.mode,
+                    hostname=socket.gethostname(),
                     address=c.config.drive.address,
                     poll_hz=c.config.drive.poll_hz,
                     update_hz=c.config.web.update_hz,

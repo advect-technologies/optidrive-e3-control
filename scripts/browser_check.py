@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+import socket
 from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -45,6 +46,14 @@ async def main(directory):
                 page.on("pageerror", lambda err: errors.append(str(err)))
                 await page.goto("http://127.0.0.1:" + str(runner.addresses[0][1]))
                 await expect(page.locator("#phase")).to_have_text("stopped")
+                await expect(page.locator("h1")).to_have_text("Blower Control")
+                await expect(page.locator("#hostname")).to_have_text(
+                    socket.gethostname()
+                )
+                await expect(page.locator("#hostname")).to_be_visible()
+                await expect(page).to_have_title(
+                    f"Blower Control · {socket.gethostname()}"
+                )
                 await expect(page.locator("#serial")).to_have_text("S/N 57874501001")
                 await expect(page.locator("#recording")).to_have_text("Recording 1 Hz")
                 assert await page.evaluate(

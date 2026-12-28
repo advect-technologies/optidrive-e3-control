@@ -202,6 +202,8 @@ async function connect() {
     cfg = await (await fetch(api + "config", {
         cache: "no-store"
     })).json();
+    text($("hostname"), cfg.hostname);
+    document.title = "Blower Control · " + cfg.hostname;
     text($("mode"), cfg.mode === "rtu" ? "Modbus RTU" : "Simulation");
     text($("node"), "Node " + String(cfg.address).padStart(2, "0"));
     text($("rate"), cfg.poll_hz + " Hz polling");
